@@ -82,7 +82,7 @@ export default function App() {
 
       if (!response.ok) {
         const payload = (await response.json().catch(() => null)) as { detail?: string } | null;
-        throw new Error(payload?.detail ?? 'Prediction failed. Make sure the API is running.');
+        throw new Error(payload?.detail ?? 'Analysis failed. Please try again later.');
       }
 
       const data = (await response.json()) as PredictionResponse;
@@ -106,29 +106,14 @@ export default function App() {
       <div className="ambient ambient-b" />
 
       <main className="page">
-        <section className="hero">
+        <section className="hero" style={{ gridTemplateColumns: '1fr' }}>
           <div className="hero-copy">
-            <div className="badge">Chickenpox Vision</div>
-            <h1>Upload a skin image and inspect the model result instantly.</h1>
+            <div className="badge">Chickenpox Assessment Tool</div>
+            <h1>Upload a skin image to instantly check for chickenpox.</h1>
             <p>
-              This React dashboard connects to the local FastAPI model server, highlights detections,
-              and keeps the result view simple enough for quick review.
+              Our advanced system analyzes skin images to predict the presence of chickenpox.
+              Simply upload an image to receive an immediate assessment and highlighted areas of concern.
             </p>
-          </div>
-
-          <div className="hero-meta">
-            <div>
-              <span className="meta-label">API</span>
-              <strong>{apiBase}</strong>
-            </div>
-            <div>
-              <span className="meta-label">Model</span>
-              <strong>cnn_model.pt</strong>
-            </div>
-            <div>
-              <span className="meta-label">Classes</span>
-              <strong>chickenpox, normal</strong>
-            </div>
           </div>
         </section>
 
@@ -165,7 +150,7 @@ export default function App() {
               </label>
 
               <div className="slider-row">
-                <label htmlFor="confidence">Confidence threshold</label>
+                <label htmlFor="confidence">Analysis sensitivity</label>
                 <div className="slider-value">{formatConfidence(confidence)}</div>
               </div>
               <input
@@ -188,7 +173,7 @@ export default function App() {
               <div className="status-bar">
                 <span className={`status-dot ${statusTone}`} />
                 <span>
-                  {loading ? 'Running prediction...' : result ? 'Prediction complete' : 'Ready for upload'}
+                  {loading ? 'Running analysis...' : result ? 'Analysis complete' : 'Ready for upload'}
                 </span>
               </div>
 
@@ -197,19 +182,19 @@ export default function App() {
 
             <div className="summary-grid">
               <SummaryCard
-                label="Primary result"
-                value={result?.top_label ?? 'Waiting'}
-                hint="The strongest class from the first returned detection"
+                label="Assessment"
+                value={result?.top_label === 'normal' ? 'Normal' : result?.top_label === 'chickenpox' ? 'Chickenpox Detected' : (result?.top_label ?? 'Waiting')}
+                hint="The primary conclusion from our analysis"
               />
               <SummaryCard
-                label="Confidence"
+                label="Certainty"
                 value={result ? formatConfidence(result.top_confidence) : '--'}
-                hint="Highest confidence currently returned"
+                hint="Our level of certainty in the assessment"
               />
               <SummaryCard
-                label="Detections"
+                label="Areas Identified"
                 value={result ? String(result.detection_count) : '--'}
-                hint="Number of returned bounding boxes"
+                hint="Number of distinct areas highlighted"
               />
             </div>
           </div>
@@ -232,30 +217,15 @@ export default function App() {
                 <div className="image-panel">
                   <span className="mini-label">Annotated</span>
                   {result?.annotated_image ? (
-                    <img src={result.annotated_image} alt="Annotated prediction" />
+                    <img src={result.annotated_image} alt="Highlighted results" />
                   ) : (
-                    <div className="empty-panel">Prediction will appear here</div>
+                    <div className="empty-panel">Results will appear here</div>
                   )}
                 </div>
               </div>
 
-              <div className="result-strip">
-                <div>
-                  <span className="meta-label">Model</span>
-                  <strong>{result?.model ?? 'cnn_model.pt'}</strong>
-                </div>
-                <div>
-                  <span className="meta-label">Backend</span>
-                  <strong>FastAPI</strong>
-                </div>
-                <div>
-                  <span className="meta-label">Top box</span>
-                  <strong>{topDetection ? topDetection.label : 'None yet'}</strong>
-                </div>
-              </div>
-
               <div className="detections-list">
-                <h3>Detections</h3>
+                <h3>Areas of Interest</h3>
                 {result?.detections.length ? (
                   result.detections.map((detection, index) => (
                     <div className="detection-row" key={`${detection.label}-${index}`}>
@@ -267,12 +237,12 @@ export default function App() {
                         <span style={{ width: `${detection.confidence * 100}%` }} />
                       </div>
                       <small>
-                        Box: {detection.box.map((value) => value.toFixed(1)).join(', ')}
+                        Location: {detection.box.map((value) => value.toFixed(1)).join(', ')}
                       </small>
                     </div>
                   ))
                 ) : (
-                  <div className="empty-list">Upload an image to populate detections.</div>
+                  <div className="empty-list">Upload an image to view highlighted areas.</div>
                 )}
               </div>
             </article>
